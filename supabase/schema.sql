@@ -56,6 +56,8 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   promo_banner_image TEXT,
   promo_banner_enabled BOOLEAN DEFAULT false,
   promo_banner_link TEXT,
+  promo_video_url TEXT,
+  promo_video_enabled BOOLEAN DEFAULT false,
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -63,6 +65,8 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
 ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS promo_banner_image TEXT;
 ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS promo_banner_enabled BOOLEAN DEFAULT false;
 ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS promo_banner_link TEXT;
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS promo_video_url TEXT;
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS promo_video_enabled BOOLEAN DEFAULT false;
 ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS image TEXT;
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'::jsonb;
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS color_images JSONB DEFAULT '{}'::jsonb;

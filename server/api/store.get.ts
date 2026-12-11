@@ -18,10 +18,13 @@ const defaultHeroSettings: HeroSettings = {
   },
   promoBannerImage: '',
   promoBannerEnabled: false,
-  promoBannerLink: ''
+  promoBannerLink: '',
+  promoVideoUrl: '',
+  promoVideoEnabled: false
 }
 
 export default defineEventHandler(async (event) => {
+  setResponseHeader(event, 'Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
   const query = getQuery(event)
   const includeHidden = query.includeHidden === '1' || query.includeHidden === 'true'
   const config = useRuntimeConfig()
@@ -33,11 +36,15 @@ export default defineEventHandler(async (event) => {
 
   if (supabase) {
     try {
-      const [{ data: catRows, error: catErr }, { data: prodRows, error: prodErr }, { data: settingsRow }] = await Promise.all([
+      const [{ data: catRows, error: catErr }, { data: prodRows, error: prodErr }, { data: settingsRow, error: settingsErr }] = await Promise.all([
         supabase.from('categories').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
         supabase.from('products').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
         supabase.from('store_settings').select('*').eq('id', 'default').maybeSingle()
       ])
+
+      if (settingsErr) {
+        console.error('Error loading store_settings from Supabase:', settingsErr)
+      }
 
       const settings: HeroSettings = settingsRow
         ? {
@@ -55,7 +62,9 @@ export default defineEventHandler(async (event) => {
             },
             promoBannerImage: settingsRow.promo_banner_image || '',
             promoBannerEnabled: Boolean(settingsRow.promo_banner_enabled),
-            promoBannerLink: settingsRow.promo_banner_link || ''
+            promoBannerLink: settingsRow.promo_banner_link || '',
+            promoVideoUrl: settingsRow.promo_video_url || '',
+            promoVideoEnabled: Boolean(settingsRow.promo_video_enabled)
           }
         : defaultHeroSettings
 

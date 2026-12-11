@@ -7,6 +7,7 @@ const { locale, t } = useI18n()
 const lang = computed(() => (locale.value === 'en' ? 'en' : 'ar'))
 
 const { data: storeData } = await useFetch('/api/store', {
+  getCachedData: (key, nuxtApp) => (nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined),
   default: () => ({
     source: 'local',
     categories: storeCategories,
@@ -156,6 +157,12 @@ const getCategoryIcon = (icon: string) => {
   if (icon === 'zap') return Zap
   return Shield
 }
+
+const getYouTubeEmbedUrl = (url?: string): string | null => {
+  if (!url) return null
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/)
+  return match?.[1] ? `https://www.youtube.com/embed/${match[1]}?rel=0` : null
+}
 </script>
 
 <template>
@@ -190,6 +197,35 @@ const getCategoryIcon = (icon: string) => {
           :src="storeData.settings.promoBannerImage"
           :alt="t('store.name')"
           class="w-full aspect-[16/5] object-cover object-center"
+        />
+      </div>
+    </section>
+
+    <!-- Promo Video Ad Below Banner -->
+    <section
+      v-if="storeData?.settings?.promoVideoEnabled && storeData?.settings?.promoVideoUrl"
+      class="w-full px-4 sm:px-6 lg:px-10 pt-5"
+      data-aos="fade-up"
+    >
+      <div class="overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-md bg-slate-950">
+        <iframe
+          v-if="getYouTubeEmbedUrl(storeData.settings.promoVideoUrl)"
+          :src="getYouTubeEmbedUrl(storeData.settings.promoVideoUrl)!"
+          class="w-full aspect-video"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+          loading="lazy"
+        />
+        <video
+          v-else
+          :src="storeData.settings.promoVideoUrl"
+          controls
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="metadata"
+          class="w-full max-h-[500px] object-contain bg-black"
         />
       </div>
     </section>

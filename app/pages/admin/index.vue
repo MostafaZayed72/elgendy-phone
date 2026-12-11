@@ -40,9 +40,12 @@ const formSettings = reactive({
   heroTaglineEn: DEFAULT_SETTINGS.heroTaglineEn,
   promoBannerImage: '',
   promoBannerEnabled: false,
-  promoBannerLink: ''
+  promoBannerLink: '',
+  promoVideoUrl: '',
+  promoVideoEnabled: false
 })
 const uploadingBanner = ref(false)
+const uploadingVideo = ref(false)
 
 const storeSource = ref<'supabase' | 'local'>('local')
 const supabaseConnected = ref(false)
@@ -105,14 +108,6 @@ const loadDashboard = async () => {
     categories.value = res.categories || []
     products.value = res.products || []
     if (res.settings) {
-      heroSettings.heroBadge.ar = res.settings.heroBadge?.ar || heroSettings.heroBadge.ar
-      heroSettings.heroBadge.en = res.settings.heroBadge?.en || heroSettings.heroBadge.en
-      heroSettings.heroTitle.ar = res.settings.heroTitle?.ar || heroSettings.heroTitle.ar
-      heroSettings.heroTitle.en = res.settings.heroTitle?.en || heroSettings.heroTitle.en
-      heroSettings.heroTagline.ar = res.settings.heroTagline?.ar || heroSettings.heroTagline.ar
-      heroSettings.heroTagline.en = res.settings.heroTagline?.en || heroSettings.heroTagline.en
-    }
-    if (res.settings) {
       formSettings.heroBadgeAr = res.settings.heroBadge?.ar || DEFAULT_SETTINGS.heroBadgeAr
       formSettings.heroBadgeEn = res.settings.heroBadge?.en || DEFAULT_SETTINGS.heroBadgeEn
       formSettings.heroTitleAr = res.settings.heroTitle?.ar || DEFAULT_SETTINGS.heroTitleAr
@@ -122,6 +117,8 @@ const loadDashboard = async () => {
       formSettings.promoBannerImage = res.settings.promoBannerImage || ''
       formSettings.promoBannerEnabled = Boolean(res.settings.promoBannerEnabled)
       formSettings.promoBannerLink = res.settings.promoBannerLink || ''
+      formSettings.promoVideoUrl = res.settings.promoVideoUrl || ''
+      formSettings.promoVideoEnabled = Boolean(res.settings.promoVideoEnabled)
     }
   } catch (err) {
     console.error(err)
@@ -503,21 +500,6 @@ const deleteCategory = async (c: Category) => {
   }
 }
 
-const saveHeroSettings = async () => {
-  savingSettings.value = true
-  try {
-    await $fetch('/api/settings', {
-      method: 'POST',
-      body: { settings: heroSettings }
-    })
-    showToast('تم حفظ إعدادات الواجهة بنجاح')
-  } catch (err: any) {
-    showToast(err?.data?.statusMessage || 'تعذر حفظ الإعدادات — تأكد من تشغيل schema.sql', 'info', 4000)
-  } finally {
-    savingSettings.value = false
-  }
-}
-
 const seedDatabase = async () => {
   seeding.value = true
   try {
@@ -559,6 +541,54 @@ const handleBannerUpload = async (event: Event) => {
   }
 }
 
+const handleVideoUpload = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  if (file.size > 50 * 1024 * 1024) {
+    showToast('حجم الفيديو كبير جداً — الحد الأقصى 50 ميجابايت', 'info', 4000)
+    input.value = ''
+    return
+  }
+
+  uploadingVideo.value = true
+  try {
+    const sig = await $fetch<{
+      cloudName: string
+      apiKey: string
+      timestamp: number
+      signature: string
+      folder: string
+    }>('/api/cloudinary-signature', { method: 'POST' })
+
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('api_key', sig.apiKey)
+    fd.append('timestamp', String(sig.timestamp))
+    fd.append('signature', sig.signature)
+    fd.append('folder', sig.folder)
+
+    const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/video/upload`, {
+      method: 'POST',
+      body: fd
+    })
+    const data = await uploadRes.json()
+    if (!uploadRes.ok || !data?.secure_url) {
+      throw new Error(data?.error?.message || 'فشل رفع الفيديو')
+    }
+
+    formSettings.promoVideoUrl = data.secure_url
+    formSettings.promoVideoEnabled = true
+    showToast('تم رفع الفيديو الإعلاني بنجاح — اضغط حفظ إعدادات الواجهة لتفعيله')
+  } catch (err: any) {
+    showToast(err?.data?.statusMessage || err?.message || 'فشل رفع الفيديو', 'info', 4000)
+  } finally {
+    uploadingVideo.value = false
+    input.value = ''
+  }
+}
+
 const saveSettings = async () => {
   savingSettings.value = true
   try {
@@ -580,7 +610,9 @@ const saveSettings = async () => {
           },
           promoBannerImage: formSettings.promoBannerImage.trim(),
           promoBannerEnabled: Boolean(formSettings.promoBannerEnabled),
-          promoBannerLink: formSettings.promoBannerLink.trim()
+          promoBannerLink: formSettings.promoBannerLink.trim(),
+          promoVideoUrl: formSettings.promoVideoUrl.trim(),
+          promoVideoEnabled: Boolean(formSettings.promoVideoEnabled)
         }
       }
     })
@@ -947,6 +979,53 @@ const saveSettings = async () => {
                 placeholder="رابط عند الضغط على البانر (اختياري)"
                 class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
               />
+            </div>
+
+            <!-- Promo Video Ad Section -->
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-black">فيديو إعلاني أسفل البانر</h3>
+                  <p class="text-[11px] text-slate-500">ارفع فيديو قصير ليشتغل داخل الموقع مباشرة دون خروج الزائر، ويمكنك تغييره أو إخفاؤه في أي وقت.</p>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                  <input v-model="formSettings.promoVideoEnabled" type="checkbox" class="rounded accent-brand-500" />
+                  <span>{{ formSettings.promoVideoEnabled ? 'الفيديو ظاهر في المتجر' : 'الفيديو مخفي حالياً' }}</span>
+                </label>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+                <video
+                  v-if="formSettings.promoVideoUrl && !formSettings.promoVideoUrl.includes('youtube.com') && !formSettings.promoVideoUrl.includes('youtu.be')"
+                  :src="formSettings.promoVideoUrl"
+                  controls
+                  muted
+                  playsinline
+                  class="w-full max-h-64 rounded-2xl border border-slate-200 dark:border-slate-700 bg-black"
+                />
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-extrabold cursor-pointer">
+                    <Loader2 v-if="uploadingVideo" class="w-4 h-4 animate-spin" />
+                    <Upload v-else class="w-4 h-4" />
+                    <span>{{ uploadingVideo ? 'جاري رفع الفيديو...' : 'رفع فيديو من جهازك (حتى 50 ميجا)' }}</span>
+                    <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" @change="handleVideoUpload" :disabled="uploadingVideo" />
+                  </label>
+                  <button
+                    v-if="formSettings.promoVideoUrl"
+                    type="button"
+                    @click="formSettings.promoVideoUrl = ''"
+                    class="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-500 text-xs font-bold cursor-pointer"
+                  >
+                    حذف الفيديو
+                  </button>
+                </div>
+                <input
+                  v-model="formSettings.promoVideoUrl"
+                  type="text"
+                  placeholder="أو الصق رابط فيديو مباشر (MP4) أو رابط يوتيوب هنا"
+                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                />
+              </div>
             </div>
           </div>
 

@@ -66,6 +66,8 @@ export interface HeroSettings {
   promoBannerImage?: string
   promoBannerEnabled?: boolean
   promoBannerLink?: string
+  promoVideoUrl?: string
+  promoVideoEnabled?: boolean
 }
 
 export interface StoreConfig {
