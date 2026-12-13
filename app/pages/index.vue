@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search, Smartphone, Headphones, Zap, Shield, PackageX, LayoutGrid } from 'lucide-vue-next'
+import { Search, Smartphone, Headphones, Zap, Shield, PackageX, LayoutGrid, Play } from 'lucide-vue-next'
 import { storeCategories, storeProducts } from '~/data/elgendy-store'
 import type { Product } from '~/types/store'
 
@@ -158,6 +158,13 @@ const getCategoryIcon = (icon: string) => {
   return Shield
 }
 
+const promoVideoRef = ref<HTMLVideoElement | null>(null)
+const isPromoVideoPlaying = ref(false)
+
+const playPromoVideo = () => {
+  promoVideoRef.value?.play()
+}
+
 const getYouTubeEmbedUrl = (url?: string): string | null => {
   if (!url) return null
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/)
@@ -216,17 +223,30 @@ const getYouTubeEmbedUrl = (url?: string): string | null => {
           allowfullscreen
           loading="lazy"
         />
-        <video
-          v-else
-          :src="storeData.settings.promoVideoUrl"
-          controls
-          autoplay
-          muted
-          loop
-          playsinline
-          preload="metadata"
-          class="w-full max-h-[500px] object-contain bg-black"
-        />
+        <div v-else class="relative group">
+          <video
+            ref="promoVideoRef"
+            :src="storeData.settings.promoVideoUrl"
+            controls
+            playsinline
+            preload="metadata"
+            class="w-full max-h-[500px] object-contain bg-black block"
+            @play="isPromoVideoPlaying = true"
+            @pause="isPromoVideoPlaying = false"
+            @ended="isPromoVideoPlaying = false"
+          />
+          <button
+            v-if="!isPromoVideoPlaying"
+            type="button"
+            @click="playPromoVideo"
+            aria-label="Play video"
+            class="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/35 transition-colors cursor-pointer"
+          >
+            <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-brand-500/95 hover:bg-brand-500 text-white shadow-2xl flex items-center justify-center transition-transform group-hover:scale-105">
+              <Play class="w-7 h-7 sm:w-9 sm:h-9 fill-current ms-1" />
+            </span>
+          </button>
+        </div>
       </div>
     </section>
 

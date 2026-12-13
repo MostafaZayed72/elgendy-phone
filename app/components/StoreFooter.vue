@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Phone, PhoneCall, Copy, Check, Clock, Truck } from 'lucide-vue-next'
+import { Phone, PhoneCall, Copy, Check, Clock, Truck, MapPin, ExternalLink } from 'lucide-vue-next'
 import { elgendyStore } from '~/data/elgendy-store'
 
 const { t, locale } = useI18n()
@@ -67,11 +67,11 @@ const getBadgeLabel = (type: 'whatsapp' | 'mobile' | 'landline') => {
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
             {{ t('footer.contactTitle') }}
           </h4>
-          <div class="space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-2.5">
             <div
               v-for="contact in elgendyStore.contacts"
               :key="contact.id"
-              class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70"
+              class="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 hover:border-brand-500/40 hover:shadow-sm transition-all"
             >
               <div class="flex items-center gap-2.5 min-w-0">
                 <a
@@ -79,7 +79,7 @@ const getBadgeLabel = (type: 'whatsapp' | 'mobile' | 'landline') => {
                   :href="`https://wa.me/${contact.whatsappFormatted}`"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="w-8 h-8 rounded-xl bg-[#25D366]/15 text-[#25D366] flex items-center justify-center shrink-0 hover:bg-[#25D366] hover:text-white transition-colors"
+                  class="w-9 h-9 rounded-xl bg-[#25D366]/15 text-[#25D366] flex items-center justify-center shrink-0 hover:bg-[#25D366] hover:text-white transition-colors"
                   title="WhatsApp"
                 >
                   <WhatsAppIcon class="w-4 h-4" />
@@ -87,14 +87,14 @@ const getBadgeLabel = (type: 'whatsapp' | 'mobile' | 'landline') => {
                 <a
                   v-else-if="contact.type === 'landline'"
                   :href="`tel:${contact.number}`"
-                  class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 hover:bg-amber-500 hover:text-white transition-colors"
+                  class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 hover:bg-amber-500 hover:text-white transition-colors"
                 >
                   <PhoneCall class="w-4 h-4" />
                 </a>
                 <a
                   v-else
                   :href="`tel:${contact.number}`"
-                  class="w-8 h-8 rounded-xl bg-brand-500/15 text-brand-500 flex items-center justify-center shrink-0 hover:bg-brand-500 hover:text-white transition-colors"
+                  class="w-9 h-9 rounded-xl bg-brand-500/15 text-brand-500 flex items-center justify-center shrink-0 hover:bg-brand-500 hover:text-white transition-colors"
                 >
                   <Phone class="w-4 h-4" />
                 </a>
@@ -102,11 +102,18 @@ const getBadgeLabel = (type: 'whatsapp' | 'mobile' | 'landline') => {
                 <div class="min-w-0">
                   <a
                     :href="`tel:${contact.number}`"
-                    class="font-black text-sm text-slate-800 dark:text-slate-100 hover:text-brand-500 transition-colors dir-ltr block"
+                    class="font-black text-sm tabular-nums tracking-wide text-slate-800 dark:text-slate-100 hover:text-brand-500 transition-colors dir-ltr block truncate"
                   >
                     {{ contact.number }}
                   </a>
-                  <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span
+                    class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5"
+                    :class="contact.type === 'whatsapp'
+                      ? 'bg-[#25D366]/10 text-[#1ea952] dark:text-[#25D366]'
+                      : contact.type === 'landline'
+                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                        : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'"
+                  >
                     {{ getBadgeLabel(contact.type) }}
                   </span>
                 </div>
@@ -115,11 +122,11 @@ const getBadgeLabel = (type: 'whatsapp' | 'mobile' | 'landline') => {
               <button
                 type="button"
                 @click="copyNumber(contact.number, contact.id)"
-                class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-brand-500 text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                :title="copiedId === contact.id ? t('footer.copied') : t('footer.copy')"
+                class="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:text-brand-500 hover:border-brand-500/40 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
               >
                 <Check v-if="copiedId === contact.id" class="w-3.5 h-3.5 text-emerald-500" />
                 <Copy v-else class="w-3.5 h-3.5" />
-                <span>{{ copiedId === contact.id ? t('footer.copied') : t('footer.copy') }}</span>
               </button>
             </div>
           </div>
@@ -131,6 +138,21 @@ const getBadgeLabel = (type: 'whatsapp' | 'mobile' | 'landline') => {
             {{ t('footer.hoursTitle') }}
           </h4>
           <div class="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+            <a
+              href="https://bit.ly/3xTlPZg"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-start gap-2.5 text-slate-700 dark:text-slate-200 hover:text-brand-500 transition-colors group"
+            >
+              <MapPin class="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+              <div class="space-y-1">
+                <span class="text-xs sm:text-sm font-bold leading-relaxed block">{{ t('footer.addressText') }}</span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-brand-500 group-hover:underline">
+                  <span>{{ t('footer.locationButton') }}</span>
+                  <ExternalLink class="w-3 h-3" />
+                </span>
+              </div>
+            </a>
             <div class="flex items-start gap-2.5 text-slate-700 dark:text-slate-200">
               <Clock class="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
               <span class="text-xs sm:text-sm font-semibold">{{ t('footer.hoursText') }}</span>
@@ -139,6 +161,30 @@ const getBadgeLabel = (type: 'whatsapp' | 'mobile' | 'landline') => {
               <Truck class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
               <span class="text-xs sm:text-sm font-semibold">{{ t('footer.serviceText') }}</span>
             </div>
+
+            <!-- QR Code Card -->
+            <a
+              href="https://bit.ly/3xTlPZg"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center gap-3 pt-3 border-t border-slate-200/80 dark:border-slate-700/70 group"
+            >
+              <div class="w-20 h-20 rounded-2xl bg-white p-1.5 border border-slate-200 shadow-xs shrink-0 group-hover:scale-105 transition-transform">
+                <img
+                  src="/images/qr-code.png"
+                  alt="EL-GENDY QR Code"
+                  class="w-full h-full object-contain"
+                />
+              </div>
+              <div class="space-y-1 min-w-0">
+                <p class="text-xs font-black text-slate-800 dark:text-slate-100">
+                  {{ t('footer.qrLabel') }}
+                </p>
+                <span class="text-[11px] font-bold text-brand-500 dir-ltr inline-block group-hover:underline truncate max-w-full">
+                  bit.ly/3xTlPZg
+                </span>
+              </div>
+            </a>
           </div>
         </div>
       </div>
